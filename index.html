@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Gerador de Senha</title>
+    <link rel="icon" type="image/svg+xml" href="faviconn.svg">
+    <meta name="theme-color" content="#00ad8e">
+    <link href="https://fonts.googleapis.com/css?family=Roboto:400,700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --caa-green-main: #00ad8e;
+            --caa-green-dark: #00735c;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: linear-gradient(120deg, var(--caa-green-main) 0%, var(--caa-green-dark) 100%);
+            min-height: 100vh;
+            font-family: 'Roboto', Arial, sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 1rem;
+        }
+
+        .container {
+            background: #fff;
+            border-radius: 16px;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.1);
+            padding: 3rem 2rem;
+            max-width: 500px;
+            width: 100%;
+            text-align: center;
+        }
+
+        h1 {
+            color: var(--caa-green-main);
+            font-size: 1.5rem;
+            margin-bottom: 2rem;
+            font-weight: 700;
+        }
+
+        .password-box {
+            background: linear-gradient(135deg, var(--caa-green-main), var(--caa-green-dark));
+            color: #fff;
+            padding: 2.5rem 1.5rem;
+            border-radius: 12px;
+            margin-bottom: 2rem;
+        }
+
+        .password-label {
+            font-size: 0.9rem;
+            opacity: 0.9;
+            margin-bottom: 1rem;
+        }
+
+        .password {
+            font-family: monospace;
+            font-size: 3.5rem;
+            font-weight: bold;
+            letter-spacing: 16px;
+            margin-bottom: 0;
+        }
+
+        .timer-box {
+            background: #f8f9fa;
+            padding: 1.5rem;
+            border-radius: 12px;
+            border: 2px solid #e9ecef;
+        }
+
+        .timer-label {
+            color: #666;
+            font-size: 0.9rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .timer {
+            color: var(--caa-green-main);
+            font-family: monospace;
+            font-size: 2rem;
+            font-weight: bold;
+        }
+
+        @media (max-width: 576px) {
+            .password {
+                font-size: 2.5rem;
+                letter-spacing: 12px;
+            }
+            .timer {
+                font-size: 1.5rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Gerador de Senha</h1>
+        
+        <div class="password-box">
+            <div class="password-label">Senha Atual</div>
+            <div class="password" id="senha">----</div>
+        </div>
+
+        <div class="timer-box">
+            <div class="timer-label">Expira em</div>
+            <div class="timer" id="timer">--:--</div>
+        </div>
+    </div>
+
+    <script>
+        async function sha256(texto) {
+            const buffer = new TextEncoder().encode(texto);
+            const hash = await crypto.subtle.digest('SHA-256', buffer);
+            return new Uint8Array(hash);
+        }
+
+        async function gerarSenha() {
+            const agora = new Date();
+            const ano = agora.getUTCFullYear();
+            const mes = String(agora.getUTCMonth() + 1).padStart(2, '0');
+            const dia = String(agora.getUTCDate()).padStart(2, '0');
+            const hora = String(agora.getUTCHours()).padStart(2, '0');
+            const minutoBloco = Math.floor(agora.getUTCMinutes() / 30) * 30;
+            const minuto = String(minutoBloco).padStart(2, '0');
+            
+            const base = `${ano}${mes}${dia}${hora}${minuto}`;
+            const hash = await sha256(base);
+            
+            let senha = '';
+            for (let i = 0; i < 4; i++) {
+                senha += String.fromCharCode(65 + (hash[i] % 26));
+            }
+            
+            document.getElementById('senha').textContent = senha;
+        }
+
+        function calcularTempoRestante() {
+            const agora = new Date();
+            const minutos = agora.getUTCMinutes();
+            const segundos = agora.getUTCSeconds();
+            const proximoBloco = Math.ceil(minutos / 30) * 30;
+            let segundosRestantes = ((proximoBloco - minutos) * 60) - segundos;
+            
+            if (segundosRestantes <= 0) segundosRestantes = 30 * 60;
+            return segundosRestantes;
+        }
+
+        function formatarTempo(segundos) {
+            const min = Math.floor(segundos / 60);
+            const seg = segundos % 60;
+            return `${String(min).padStart(2, '0')}:${String(seg).padStart(2, '0')}`;
+        }
+
+        function iniciar() {
+            gerarSenha();
+            
+            let segundos = calcularTempoRestante();
+            document.getElementById('timer').textContent = formatarTempo(segundos);
+            
+            setInterval(() => {
+                segundos--;
+                if (segundos <= 0) {
+                    gerarSenha();
+                    segundos = calcularTempoRestante();
+                }
+                document.getElementById('timer').textContent = formatarTempo(segundos);
+            }, 1000);
+        }
+
+        window.onload = iniciar;
+    </script>
+</body>
+</html>
